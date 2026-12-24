@@ -1,0 +1,1276 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>APD Logbook & Monitoring — PT. Baharu Penta Kencana</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen flex flex-col">
+
+  <!-- Toast Notifikasi -->
+  <div id="toast" class="fixed bottom-4 right-4 z-50 hidden max-w-sm rounded-2xl px-4 py-3 text-xs font-semibold text-white shadow-xl transition-all"></div>
+
+  <!-- Modal Edit Log (Admin) -->
+  <div id="editModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 p-4">
+    <div class="w-full max-w-lg rounded-2xl bg-white p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+        <h3 class="text-sm font-extrabold text-slate-900">Edit Riwayat Pengambilan APD</h3>
+        <button type="button" onclick="closeEditModal()" class="rounded-lg px-2 py-1 text-xs font-bold text-slate-500 hover:bg-slate-100">Tutup</button>
+      </div>
+      <form id="editForm" class="space-y-3">
+        <input type="hidden" id="editId" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">ID Badge</label>
+            <input id="editBadgeId" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Tanggal Ambil</label>
+            <input id="editTakeDate" type="date" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Nama Pekerja</label>
+            <input id="editWorkerName" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Departemen</label>
+            <input id="editDepartment" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Jabatan</label>
+            <input id="editJobTitle" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Tipe Karyawan</label>
+            <select id="editEmployeeType" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white"></select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Kondisi</label>
+            <select id="editCondition" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
+              <option value="Baru">Baru</option>
+              <option value="Penggantian">Penggantian</option>
+              <option value="Peminjaman">Peminjaman</option>
+              <option value="Dikembalikan">Dikembalikan</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="sm:col-span-2">
+            <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Item APD</label>
+            <select id="editApdItem" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white"></select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Ukuran / Warna</label>
+            <input id="editSize" value="All Size" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Jumlah</label>
+            <input id="editQuantity" type="number" min="1" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Catatan</label>
+            <input id="editNotes" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeEditModal()" class="rounded-xl border border-slate-300 px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50">Batal</button>
+          <button type="submit" class="rounded-xl bg-amber-500 hover:bg-amber-600 px-4 py-2 text-xs font-extrabold text-slate-950">Simpan Perubahan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Header -->
+  <header class="bg-slate-950 text-white border-b border-slate-800 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-11 h-11 rounded-2xl bg-amber-400 text-slate-950 font-black flex items-center justify-center text-sm shrink-0">BPK</div>
+        <div class="min-w-0">
+          <h1 class="text-sm sm:text-base font-extrabold tracking-tight truncate">PT. BAHARU PENTA KENCANA</h1>
+          <p class="text-[11px] text-slate-300 truncate">APD Logbook &amp; Monitoring • SMK3 &amp; TÜV NORD ISO 9001/14001/45001</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <span id="syncBadge" class="inline-flex items-center gap-1.5 rounded-full bg-slate-800 px-3 py-1.5 text-xs font-bold text-slate-200">
+          <span id="syncDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+          <span id="syncText">Sync: Menunggu</span>
+        </span>
+        <button type="button" onclick="pullFromSheet(true)" class="rounded-xl bg-white/10 hover:bg-white/20 px-3 py-1.5 text-xs font-bold text-white transition cursor-pointer">
+          Tarik Sheet
+        </button>
+      </div>
+    </div>
+
+    <!-- Navigasi Tab -->
+    <div class="max-w-7xl mx-auto px-4 pb-3 flex gap-2 overflow-x-auto no-scrollbar">
+      <button id="tab-take" type="button" onclick="switchTab('take')" class="tab-btn whitespace-nowrap rounded-xl px-4 py-2 text-xs font-extrabold transition cursor-pointer bg-amber-400 text-slate-950">
+        1. Pengambilan APD
+      </button>
+      <button id="tab-admin" type="button" onclick="switchTab('admin')" class="tab-btn whitespace-nowrap rounded-xl px-4 py-2 text-xs font-extrabold transition cursor-pointer bg-slate-800 text-slate-200 hover:bg-slate-700">
+        🔒 2. Entry Data (Admin)
+      </button>
+      <button id="tab-monitor" type="button" onclick="switchTab('monitor')" class="tab-btn whitespace-nowrap rounded-xl px-4 py-2 text-xs font-extrabold transition cursor-pointer bg-slate-800 text-slate-200 hover:bg-slate-700">
+        3. Monitoring APD
+      </button>
+    </div>
+  </header>
+
+  <!-- Konten Utama -->
+  <main class="max-w-7xl w-full mx-auto px-4 py-6 flex-1 space-y-6">
+
+    <!-- TAB 1: PENGAMBILAN APD -->
+    <section id="view-take" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <!-- Form -->
+      <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-base font-extrabold text-slate-900">Form Pengambilan APD</h2>
+            <p id="todayHint" class="text-xs text-slate-500">Tanggal otomatis mengikuti hari ini</p>
+          </div>
+          <button type="button" onclick="fillSampleBadge()" class="rounded-xl border border-slate-300 px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer">
+            Contoh
+          </button>
+        </div>
+
+        <form id="takeForm" class="space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">ID Badge</label>
+              <input id="badgeId" list="badgeList" required placeholder="Contoh: 30011326" autocomplete="off"
+                oninput="scheduleAutoFillPersonnel()" onchange="autoFillPersonnel()"
+                class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-amber-500 focus:outline-none" />
+              <datalist id="badgeList"></datalist>
+              <p id="badgeLookupStatus" class="text-[11px] text-slate-500 mt-1">Ketik ID Badge untuk auto-fill &amp; riwayat individu.</p>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Tanggal Ambil</label>
+              <input id="takeDate" type="date" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Nama Pekerja</label>
+            <input id="workerName" required placeholder="Nama lengkap" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Departemen</label>
+              <input id="department" placeholder="Contoh: Piping / Civil" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Jabatan</label>
+              <input id="jobTitle" placeholder="Contoh: Rigger / Welder" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Tipe Karyawan</label>
+              <select id="employeeType" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white"></select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Kondisi</label>
+              <select id="condition" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
+                <option value="Baru">Baru</option>
+                <option value="Penggantian">Penggantian</option>
+                <option value="Peminjaman">Peminjaman</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="sm:col-span-2">
+              <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Item APD</label>
+              <select id="apdItem" required onchange="updateStockHint()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white"></select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Ukuran / Warna</label>
+              <input id="apdSize" value="All Size" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Jumlah</label>
+            <input id="quantity" type="number" min="1" value="1" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Catatan</label>
+            <input id="notes" placeholder="Opsional" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+
+          <div class="sticky bottom-2 pt-2 flex gap-2 bg-white/95 backdrop-blur">
+            <button type="submit" class="flex-1 rounded-xl bg-amber-400 hover:bg-amber-500 py-2.5 px-4 text-sm font-extrabold text-slate-950 shadow-sm cursor-pointer">
+              Simpan Pengambilan
+            </button>
+            <button type="button" onclick="resetTakeForm()" class="rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-bold text-slate-700 hover:bg-slate-50 cursor-pointer">
+              Reset
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Riwayat Individu Pemilik ID Badge (Tanpa Edit/Hapus) -->
+      <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-extrabold text-slate-900">Riwayat Pengambilan Individu</h2>
+            <p id="personalHistoryMeta" class="text-xs text-slate-500">Ketik ID Badge di form untuk melihat riwayat pemilik badge.</p>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="border-b border-slate-200 text-[11px] uppercase text-slate-500">
+                <th class="py-2.5 pr-3">Tanggal</th>
+                <th class="py-2.5 pr-3">Pekerja</th>
+                <th class="py-2.5 pr-3">Item &amp; Size</th>
+                <th class="py-2.5 pr-3">Kondisi</th>
+                <th class="py-2.5 text-right">Qty</th>
+              </tr>
+            </thead>
+            <tbody id="personalHistoryBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: ENTRY DATA (ADMIN) -->
+    <section id="view-admin" class="hidden space-y-6">
+      <!-- Gate Kode Akses -->
+      <div id="adminGate" class="max-w-md mx-auto bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
+        <div class="flex items-center gap-2">
+          <span class="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-amber-100 text-amber-800 text-sm font-black">🔒</span>
+          <h2 class="text-base font-extrabold text-slate-900">Akses Admin Terkunci</h2>
+        </div>
+        <p class="text-xs text-slate-500">Wajib isi password setiap kali membuka dashboard admin untuk mengelola stok, sinkronisasi Sheet, dan riwayat.</p>
+        <div class="flex gap-2">
+          <input id="adminPinInput" type="password" placeholder="Masukkan password admin" autocomplete="off" class="flex-1 rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+          <button type="button" onclick="unlockAdmin()" class="rounded-xl bg-slate-900 hover:bg-slate-800 px-4 py-2 text-sm font-bold text-white cursor-pointer">Buka Kunci</button>
+        </div>
+      </div>
+
+      <div id="adminPanel" class="hidden space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-slate-900 text-white px-5 py-3.5 shadow-sm">
+          <div class="flex items-center gap-2 text-xs font-bold">
+            <span class="inline-flex h-6 w-6 items-center justify-center rounded-lg bg-emerald-500/20 text-emerald-300">🔓</span>
+            <span>Dashboard Admin Terbuka</span>
+          </div>
+          <button type="button" onclick="lockAdmin()" class="rounded-xl bg-rose-600 hover:bg-rose-700 px-3.5 py-1.5 text-xs font-extrabold text-white cursor-pointer">
+            🔒 Kunci Admin
+          </button>
+        </div>
+
+        <!-- Sinkronisasi & Backup -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-base font-extrabold text-slate-900">Sinkronisasi &amp; Backup</h2>
+              <p class="text-xs text-slate-500">Sync Sheet mengirim logs &amp; personnel (tidak menimpa tab stocks jika kosong).</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" onclick="pushToSheet()" class="rounded-xl bg-emerald-700 hover:bg-emerald-800 px-3.5 py-2 text-xs font-bold text-white cursor-pointer">Sync Sheet (Aman)</button>
+              <button type="button" onclick="exportCsv()" class="rounded-xl bg-slate-900 hover:bg-slate-800 px-3.5 py-2 text-xs font-bold text-white cursor-pointer">Export CSV Riwayat</button>
+              <button type="button" onclick="backupJson()" class="rounded-xl border border-slate-300 hover:bg-slate-50 px-3.5 py-2 text-xs font-bold text-slate-700 cursor-pointer">Backup JSON</button>
+              <label class="rounded-xl border border-slate-300 hover:bg-slate-50 px-3.5 py-2 text-xs font-bold text-slate-700 cursor-pointer">
+                Restore JSON
+                <input type="file" accept=".json" onchange="restoreJson(event)" class="hidden" />
+              </label>
+            </div>
+          </div>
+
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input id="syncUrlInput" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="flex-1 rounded-xl border border-slate-300 px-3 py-2 text-xs font-mono" />
+            <button type="button" onclick="saveSyncUrl()" class="rounded-xl bg-sky-700 hover:bg-sky-800 px-4 py-2 text-xs font-bold text-white cursor-pointer">Simpan URL</button>
+          </div>
+        </div>
+
+        <!-- Master Item & Stok -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+          <h2 class="text-base font-extrabold text-slate-900">Master Item &amp; Stok (Per Size)</h2>
+          <form id="stockForm" class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+            <input id="stockItem" required placeholder="Nama Item (misal: Uniform)" class="sm:col-span-5 rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+            <input id="stockSize" value="All Size" placeholder="Size (misal: L)" class="sm:col-span-3 rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+            <input id="stockQty" type="number" min="0" value="0" required class="sm:col-span-1 rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+            <input id="stockReorder" type="number" min="0" value="3" required class="sm:col-span-1 rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+            <button type="submit" class="sm:col-span-2 rounded-xl bg-amber-400 hover:bg-amber-500 px-4 py-2 text-sm font-extrabold text-slate-950 cursor-pointer">Simpan</button>
+          </form>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="border-b border-slate-200 text-[11px] uppercase text-slate-500">
+                  <th class="py-2.5 pr-3">Item</th>
+                  <th class="py-2.5 pr-3">Size</th>
+                  <th class="py-2.5 pr-3 text-right">Stok</th>
+                  <th class="py-2.5 pr-3 text-right">Reorder</th>
+                  <th class="py-2.5 text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="adminStocksBody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Kelola Riwayat (Admin - Dengan Edit & Hapus) -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="text-base font-extrabold text-slate-900">Kelola Riwayat (Admin)</h2>
+            <select id="adminSortSelect" onchange="renderAdminLogs()" class="rounded-xl border border-slate-300 px-3 py-1.5 text-xs font-bold bg-white">
+              <option value="desc">Tanggal: Terbaru</option>
+              <option value="asc">Tanggal: Terlama</option>
+            </select>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="border-b border-slate-200 text-[11px] uppercase text-slate-500">
+                  <th class="py-2.5 pr-3">Tanggal</th>
+                  <th class="py-2.5 pr-3">Badge</th>
+                  <th class="py-2.5 pr-3">Nama</th>
+                  <th class="py-2.5 pr-3">Item</th>
+                  <th class="py-2.5 pr-3">Size</th>
+                  <th class="py-2.5 pr-3 text-right">Qty</th>
+                  <th class="py-2.5 text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="adminLogsBody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: MONITORING APD -->
+    <section id="view-monitor" class="hidden space-y-6">
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+          <div class="text-[11px] font-bold uppercase text-slate-500">Total Jenis APD</div>
+          <div id="kpiTypes" class="text-2xl font-extrabold text-slate-900 mt-1">0</div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+          <div class="text-[11px] font-bold uppercase text-slate-500">Total Keluar</div>
+          <div id="kpiIssued" class="text-2xl font-extrabold text-slate-900 mt-1">0</div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+          <div class="text-[11px] font-bold uppercase text-slate-500">Peminjaman Aktif</div>
+          <div id="kpiLoans" class="text-2xl font-extrabold text-amber-600 mt-1">0</div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+          <div class="text-[11px] font-bold uppercase text-slate-500">Stok Menipis / Habis</div>
+          <div id="kpiLow" class="text-2xl font-extrabold text-rose-600 mt-1">0</div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+          <input id="filterDept" oninput="renderMonitor()" placeholder="Filter Departemen" class="rounded-xl border border-slate-300 px-3 py-2 text-xs" />
+          <select id="filterType" onchange="renderMonitor()" class="rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white"></select>
+          <select id="filterItem" onchange="renderMonitor()" class="rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white"></select>
+          <input id="filterDate" type="date" onchange="renderMonitor()" class="rounded-xl border border-slate-300 px-3 py-2 text-xs" />
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="border-b border-slate-200 text-[11px] uppercase text-slate-500">
+                <th class="py-2.5 pr-3">Tanggal</th>
+                <th class="py-2.5 pr-3">Badge</th>
+                <th class="py-2.5 pr-3">Nama</th>
+                <th class="py-2.5 pr-3">Departemen</th>
+                <th class="py-2.5 pr-3">Tipe</th>
+                <th class="py-2.5 pr-3">Item</th>
+                <th class="py-2.5 pr-3">Kondisi</th>
+                <th class="py-2.5 text-right">Qty</th>
+              </tr>
+            </thead>
+            <tbody id="monitorBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const STORAGE_KEY = 'bpk_apd_logbook_v1';
+    const DEFAULT_SYNC_URL = 'https://script.google.com/macros/s/AKfycbw-sqRi9MQdRO5p8ID3tBUPiBhlwuvfEQgAgLiHBolVXyl4ao-OTs1hMB0k39KECk66/exec';
+    const ADMIN_PIN = '7009';
+    const POLL_INTERVAL_MS = 10000;
+    const REQUEST_TIMEOUT_MS = 10000;
+
+    let state = {
+      syncUrl: DEFAULT_SYNC_URL,
+      logs: [],
+      stocks: [],
+      personnel: [],
+      roles: [],
+      lastPulledAt: '',
+      pendingPush: false
+    };
+
+    let adminUnlocked = false;
+    let autoFillTimer = null;
+    let pollTimer = null;
+
+    function todayISO() {
+      const d = new Date();
+      const tzOffset = d.getTimezoneOffset() * 60000;
+      return new Date(d.getTime() - tzOffset).toISOString().slice(0, 10);
+    }
+
+    function normalizeBadge(val) {
+      return String(val || '').trim().toLowerCase().replace(/[\s\-_]/g, '');
+    }
+
+    function showToast(msg, type = 'info') {
+      const el = document.getElementById('toast');
+      const colors = {
+        info: 'bg-slate-900',
+        success: 'bg-emerald-700',
+        error: 'bg-rose-700',
+        warn: 'bg-amber-600'
+      };
+      el.className = `fixed bottom-4 right-4 z-50 max-w-sm rounded-2xl px-4 py-3 text-xs font-semibold text-white shadow-xl ${colors[type] || colors.info}`;
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.add('hidden'), 4000);
+    }
+
+    function setSyncBadge(status, label) {
+      const dot = document.getElementById('syncDot');
+      const text = document.getElementById('syncText');
+      text.textContent = label;
+      dot.className = 'w-2 h-2 rounded-full ' + (
+        status === 'ok' ? 'bg-emerald-400' :
+        status === 'error' ? 'bg-rose-400' : 'bg-amber-400'
+      );
+    }
+
+    function loadLocalState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state = { ...state, ...parsed };
+        }
+      } catch (_) {}
+      if (!state.syncUrl) state.syncUrl = DEFAULT_SYNC_URL;
+      document.getElementById('syncUrlInput').value = state.syncUrl;
+    }
+
+    function saveLocalState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (_) {}
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function populateSelects() {
+      const baseTypes = ['Non-Staff', 'Staff', 'Permanent', 'Contract', 'Subcontractor'];
+      const dynamicTypes = new Set(baseTypes);
+      state.personnel.forEach(p => {
+        const t = p.employeeType || p.employee_type;
+        if (t) dynamicTypes.add(String(t).trim());
+      });
+      state.logs.forEach(l => {
+        const t = l.employeeType || l.employee_type;
+        if (t) dynamicTypes.add(String(t).trim());
+      });
+      const typeList = Array.from(dynamicTypes);
+
+      const empSelect = document.getElementById('employeeType');
+      const editEmpSelect = document.getElementById('editEmployeeType');
+      const filterType = document.getElementById('filterType');
+      const filterItem = document.getElementById('filterItem');
+
+      const curEmp = empSelect.value || 'Non-Staff';
+      const curFilter = filterType.value || '';
+      const curFilterItem = filterItem.value || '';
+
+      empSelect.innerHTML = typeList.map(t => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join('');
+      editEmpSelect.innerHTML = typeList.map(t => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join('');
+      filterType.innerHTML = `<option value="">Semua Tipe Karyawan</option>` + typeList.map(t => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join('');
+
+      empSelect.value = typeList.includes(curEmp) ? curEmp : typeList[0];
+      filterType.value = curFilter;
+
+      const itemNames = new Set();
+      state.stocks.forEach(s => {
+        const val = s.item || s.name || s.apdItem || s.apd_item;
+        if (val) itemNames.add(String(val).trim());
+      });
+      state.logs.forEach(l => {
+        const val = l.apdItem || l.apd_item || l.item;
+        if (val) itemNames.add(String(val).trim());
+      });
+      const items = Array.from(itemNames).sort((a, b) => a.localeCompare(b));
+
+      const apdSelect = document.getElementById('apdItem');
+      const editApdSelect = document.getElementById('editApdItem');
+      const curApd = apdSelect.value;
+      const optionsHtml = items.map(i => `<option value="${escapeHtml(i)}">${escapeHtml(i)}</option>`).join('');
+      apdSelect.innerHTML = optionsHtml;
+      editApdSelect.innerHTML = optionsHtml;
+      filterItem.innerHTML = `<option value="">Semua Item APD</option>` + optionsHtml;
+      if (curApd && items.includes(curApd)) apdSelect.value = curApd;
+      if (curFilterItem && items.includes(curFilterItem)) filterItem.value = curFilterItem;
+
+      // Datalist badge
+      const badgeMap = new Map();
+      state.logs.forEach(l => {
+        const b = String(l.badgeId || '').trim();
+        if (b && !badgeMap.has(normalizeBadge(b))) badgeMap.set(normalizeBadge(b), `${b} — ${l.workerName || ''}`);
+      });
+      state.personnel.forEach(p => {
+        const b = String(p.badgeId || p.badge_id || '').trim();
+        if (b) badgeMap.set(normalizeBadge(b), `${b} — ${p.workerName || p.worker_name || ''}`);
+      });
+      document.getElementById('badgeList').innerHTML = Array.from(badgeMap.entries())
+        .map(([_, label]) => `<option value="${escapeHtml(label.split(' — ')[0])}">${escapeHtml(label)}</option>`)
+        .join('');
+    }
+
+    function updateStockHint() {
+      // Info stok tersedia disembunyikan pada form Pengambilan APD
+    }
+
+    function scheduleAutoFillPersonnel() {
+      clearTimeout(autoFillTimer);
+      autoFillTimer = setTimeout(autoFillPersonnel, 120);
+      renderPersonalHistory();
+    }
+
+    function autoFillPersonnel() {
+      const rawBadge = document.getElementById('badgeId').value;
+      const key = normalizeBadge(rawBadge);
+      const statusEl = document.getElementById('badgeLookupStatus');
+
+      renderPersonalHistory();
+
+      if (!key) {
+        statusEl.textContent = 'Ketik ID Badge untuk auto-fill & riwayat individu.';
+        return;
+      }
+
+      const fromPersonnel = state.personnel.find(p => normalizeBadge(p.badgeId || p.badge_id) === key);
+      const fromLogs = [...state.logs]
+        .sort((a, b) => String(b.takeDate || '').localeCompare(String(a.takeDate || '')))
+        .find(l => normalizeBadge(l.badgeId) === key);
+
+      const match = fromPersonnel || fromLogs;
+      if (!match) {
+        statusEl.textContent = 'Badge belum terdaftar — silakan isi manual (akan tersimpan otomatis).';
+        return;
+      }
+
+      document.getElementById('workerName').value = match.workerName || match.worker_name || '';
+      document.getElementById('department').value = match.department || match.dept || '';
+      document.getElementById('jobTitle').value = match.jobTitle || match.job_title || '';
+      const empType = match.employeeType || match.employee_type;
+      if (empType) {
+        const sel = document.getElementById('employeeType');
+        if (!Array.from(sel.options).some(o => o.value === empType)) {
+          const opt = document.createElement('option');
+          opt.value = empType;
+          opt.textContent = empType;
+          sel.appendChild(opt);
+        }
+        sel.value = empType;
+      }
+      statusEl.textContent = `Data ditemukan: ${match.workerName || match.worker_name || ''}`;
+    }
+
+    function renderPersonalHistory() {
+      const key = normalizeBadge(document.getElementById('badgeId').value);
+      const tbody = document.getElementById('personalHistoryBody');
+      const meta = document.getElementById('personalHistoryMeta');
+
+      if (!key) {
+        meta.textContent = 'Ketik ID Badge di form untuk melihat riwayat pemilik badge.';
+        tbody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-slate-400">Belum ada ID Badge diketik.</td></tr>`;
+        return;
+      }
+
+      const rows = state.logs
+        .filter(l => normalizeBadge(l.badgeId) === key)
+        .sort((a, b) => String(b.takeDate || '').localeCompare(String(a.takeDate || '')));
+
+      meta.textContent = `Menampilkan ${rows.length} riwayat untuk badge ${document.getElementById('badgeId').value.trim()}.`;
+
+      if (rows.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-slate-400">Tidak ada riwayat pengambilan untuk ID Badge ini.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = rows.map(r => `
+        <tr>
+          <td class="py-2.5 pr-3 whitespace-nowrap font-mono">${escapeHtml(r.takeDate || '')}</td>
+          <td class="py-2.5 pr-3">
+            <div class="font-bold text-slate-900">${escapeHtml(r.workerName || '')}</div>
+            <div class="text-[11px] text-slate-500">${escapeHtml(r.badgeId || '')} • ${escapeHtml(r.department || '')}</div>
+          </td>
+          <td class="py-2.5 pr-3">
+            <div class="font-semibold text-slate-800">${escapeHtml(r.apdItem || '')}</div>
+            <div class="text-[11px] text-slate-500">${escapeHtml(r.size || r.apdSize || 'All Size')}</div>
+          </td>
+          <td class="py-2.5 pr-3 whitespace-nowrap">${escapeHtml(r.condition || 'Baru')}</td>
+          <td class="py-2.5 text-right font-extrabold">${escapeHtml(r.quantity || 1)}</td>
+        </tr>
+      `).join('');
+    }
+
+    function fillSampleBadge() {
+      const sample = state.logs[0]?.badgeId || '30011326';
+      document.getElementById('badgeId').value = sample;
+      autoFillPersonnel();
+    }
+
+    function resetTakeForm() {
+      document.getElementById('takeForm').reset();
+      document.getElementById('takeDate').value = todayISO();
+      document.getElementById('apdSize').value = 'All Size';
+      document.getElementById('quantity').value = 1;
+      renderPersonalHistory();
+    }
+
+    document.getElementById('takeForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const badgeId = document.getElementById('badgeId').value.trim();
+      const workerName = document.getElementById('workerName').value.trim();
+      const department = document.getElementById('department').value.trim();
+      const jobTitle = document.getElementById('jobTitle').value.trim();
+      const employeeType = document.getElementById('employeeType').value;
+      const takeDate = document.getElementById('takeDate').value || todayISO();
+      const apdItem = document.getElementById('apdItem').value;
+      const size = document.getElementById('apdSize').value.trim() || 'All Size';
+      const quantity = Math.max(1, Number(document.getElementById('quantity').value || 1));
+      const condition = document.getElementById('condition').value;
+      const notes = document.getElementById('notes').value.trim();
+
+      const newLog = {
+        id: `LOG-${Date.now()}`,
+        badgeId,
+        workerName,
+        department,
+        jobTitle,
+        employeeType,
+        takeDate,
+        apdItem,
+        apdSize: size,
+        size,
+        quantity,
+        condition,
+        notes,
+        createdAt: new Date().toISOString()
+      };
+
+      state.logs.unshift(newLog);
+
+      const pIdx = state.personnel.findIndex(p => normalizeBadge(p.badgeId) === normalizeBadge(badgeId));
+      const pRec = { badgeId, workerName, department, jobTitle, employeeType };
+      if (pIdx >= 0) state.personnel[pIdx] = pRec;
+      else state.personnel.push(pRec);
+
+      state.pendingPush = true;
+      saveLocalState();
+      populateSelects();
+      renderAll();
+      showToast('Pengambilan APD tersimpan.', 'success');
+      await pushToSheet();
+    });
+
+    // Admin
+    function updateAdminTabLabel() {
+      const btn = document.getElementById('tab-admin');
+      if (!btn) return;
+      btn.textContent = adminUnlocked ? '🔓 2. Entry Data (Admin)' : '🔒 2. Entry Data (Admin)';
+    }
+
+    function lockAdmin(silent = false) {
+      adminUnlocked = false;
+      const pinInput = document.getElementById('adminPinInput');
+      if (pinInput) pinInput.value = '';
+      document.getElementById('adminPanel').classList.add('hidden');
+      document.getElementById('adminGate').classList.remove('hidden');
+      updateAdminTabLabel();
+      if (!silent) showToast('Dashboard admin dikunci.', 'info');
+    }
+
+    function unlockAdmin() {
+      const pin = document.getElementById('adminPinInput').value.trim();
+      if (pin !== ADMIN_PIN) {
+        showToast('Password admin salah.', 'error');
+        return;
+      }
+      adminUnlocked = true;
+      document.getElementById('adminGate').classList.add('hidden');
+      document.getElementById('adminPanel').classList.remove('hidden');
+      updateAdminTabLabel();
+      renderAdmin();
+      showToast('Dashboard admin terbuka.', 'success');
+    }
+
+    function saveSyncUrl() {
+      const val = document.getElementById('syncUrlInput').value.trim();
+      if (!val.startsWith('https://script.google.com/')) {
+        showToast('URL Web App harus berawalan https://script.google.com/', 'error');
+        return;
+      }
+      state.syncUrl = val;
+      saveLocalState();
+      showToast('URL tersimpan.', 'success');
+      pullFromSheet(true);
+    }
+
+    document.getElementById('stockForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const item = document.getElementById('stockItem').value.trim();
+      const size = document.getElementById('stockSize').value.trim() || 'All Size';
+      const stock = Math.max(0, Number(document.getElementById('stockQty').value || 0));
+      const reorder = Math.max(0, Number(document.getElementById('stockReorder').value || 0));
+
+      const idx = state.stocks.findIndex(s =>
+        String(s.item || '').trim().toLowerCase() === item.toLowerCase() &&
+        String(s.size || 'All Size').trim().toLowerCase() === size.toLowerCase()
+      );
+      const rec = { item, size, stock, reorder };
+      if (idx >= 0) state.stocks[idx] = rec;
+      else state.stocks.push(rec);
+
+      state.pendingPush = true;
+      saveLocalState();
+      populateSelects();
+      renderAdminStocks();
+      showToast('Master stok disimpan.', 'success');
+      await pushToSheet();
+    });
+
+    function deleteStock(index) {
+      state.stocks.splice(index, 1);
+      state.pendingPush = true;
+      saveLocalState();
+      populateSelects();
+      renderAdminStocks();
+      pushToSheet();
+    }
+
+    function renderAdminStocks() {
+      const tbody = document.getElementById('adminStocksBody');
+      if (!state.stocks.length) {
+        tbody.innerHTML = `<tr><td colspan="5" class="py-4 text-center text-slate-400">Belum ada data stok.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = state.stocks.map((s, idx) => {
+        const qty = Number(s.stock || 0);
+        const ro = Number(s.reorder || 0);
+        const color = qty <= ro ? 'text-rose-600 font-extrabold' : 'text-slate-900 font-bold';
+        return `
+          <tr>
+            <td class="py-2.5 pr-3 font-semibold">${escapeHtml(s.item || '')}</td>
+            <td class="py-2.5 pr-3">${escapeHtml(s.size || 'All Size')}</td>
+            <td class="py-2.5 pr-3 text-right ${color}">${qty}</td>
+            <td class="py-2.5 pr-3 text-right">${ro}</td>
+            <td class="py-2.5 text-right">
+              <button type="button" onclick="deleteStock(${idx})" class="rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 px-2.5 py-1 text-xs font-bold cursor-pointer">Hapus</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderAdminLogs() {
+      const dir = document.getElementById('adminSortSelect').value;
+      const rows = [...state.logs].sort((a, b) => {
+        const cmp = String(a.takeDate || '').localeCompare(String(b.takeDate || ''));
+        return dir === 'desc' ? -cmp : cmp;
+      });
+
+      const tbody = document.getElementById('adminLogsBody');
+      if (!rows.length) {
+        tbody.innerHTML = `<tr><td colspan="7" class="py-4 text-center text-slate-400">Belum ada riwayat.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = rows.map(r => `
+        <tr>
+          <td class="py-2.5 pr-3 whitespace-nowrap font-mono">${escapeHtml(r.takeDate || '')}</td>
+          <td class="py-2.5 pr-3 whitespace-nowrap">${escapeHtml(r.badgeId || '')}</td>
+          <td class="py-2.5 pr-3 font-semibold">${escapeHtml(r.workerName || '')}</td>
+          <td class="py-2.5 pr-3">${escapeHtml(r.apdItem || '')}</td>
+          <td class="py-2.5 pr-3">${escapeHtml(r.size || r.apdSize || 'All Size')}</td>
+          <td class="py-2.5 pr-3 text-right font-bold">${escapeHtml(r.quantity || 1)}</td>
+          <td class="py-2.5 text-right whitespace-nowrap space-x-1">
+            ${String(r.condition || '').toLowerCase() === 'peminjaman'
+              ? `<button type="button" onclick="markReturned('${escapeHtml(r.id || '')}')" class="rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 px-2.5 py-1 text-xs font-bold cursor-pointer">Dikembalikan</button>`
+              : ''}
+            ${String(r.condition || '').toLowerCase() === 'dikembalikan'
+              ? `<button type="button" onclick="reopenLoan('${escapeHtml(r.id || '')}')" class="rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-800 px-2.5 py-1 text-xs font-bold cursor-pointer">Belum Dikembalikan</button>`
+              : ''}
+            <button type="button" onclick="openEditModal('${escapeHtml(r.id || '')}')" class="rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 px-2.5 py-1 text-xs font-bold cursor-pointer">Edit</button>
+            <button type="button" onclick="deleteLog('${escapeHtml(r.id || '')}')" class="rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 px-2.5 py-1 text-xs font-bold cursor-pointer">Hapus</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    async function markReturned(id) {
+      const idx = state.logs.findIndex(l => String(l.id) === String(id));
+      if (idx < 0) return;
+      const rec = state.logs[idx];
+      if (String(rec.condition || '').toLowerCase() === 'dikembalikan') return;
+
+      const qty = Math.max(1, Number(rec.quantity || 1));
+      const itemName = String(rec.apdItem || '').trim().toLowerCase();
+      const sizeName = String(rec.size || rec.apdSize || 'All Size').trim().toLowerCase();
+
+      const stockIdx = state.stocks.findIndex(s =>
+        String(s.item || '').trim().toLowerCase() === itemName &&
+        String(s.size || 'All Size').trim().toLowerCase() === sizeName
+      );
+      if (stockIdx >= 0) {
+        state.stocks[stockIdx] = {
+          ...state.stocks[stockIdx],
+          stock: Number(state.stocks[stockIdx].stock || 0) + qty
+        };
+      }
+
+      const returnNote = `Dikembalikan ${todayISO()}`;
+      state.logs[idx] = {
+        ...rec,
+        condition: 'Dikembalikan',
+        notes: rec.notes ? `${rec.notes} • ${returnNote}` : returnNote
+      };
+
+      state.pendingPush = true;
+      saveLocalState();
+      populateSelects();
+      renderAll();
+      showToast('Item ditandai sudah dikembalikan & stok ditambahkan.', 'success');
+      await pushToSheet();
+    }
+
+    function adjustStockQty_(itemName, sizeName, delta) {
+      const targetItem = String(itemName || '').trim().toLowerCase();
+      const targetSize = String(sizeName || 'All Size').trim().toLowerCase();
+      const stockIdx = state.stocks.findIndex(s =>
+        String(s.item || '').trim().toLowerCase() === targetItem &&
+        String(s.size || 'All Size').trim().toLowerCase() === targetSize
+      );
+      if (stockIdx >= 0) {
+        const nextQty = Math.max(0, Number(state.stocks[stockIdx].stock || 0) + Number(delta || 0));
+        state.stocks[stockIdx] = { ...state.stocks[stockIdx], stock: nextQty };
+      }
+    }
+
+    async function reopenLoan(id) {
+      const idx = state.logs.findIndex(l => String(l.id) === String(id));
+      if (idx < 0) return;
+      const rec = state.logs[idx];
+      const qty = Math.max(1, Number(rec.quantity || 1));
+
+      adjustStockQty_(rec.apdItem, rec.size || rec.apdSize || 'All Size', -qty);
+
+      const cleanedNotes = String(rec.notes || '')
+        .replace(/\s*•?\s*Dikembalikan\s+\d{4}-\d{2}-\d{2}/gi, '')
+        .trim();
+      const reopenNote = `Belum dikembalikan (dikoreksi ${todayISO()})`;
+
+      state.logs[idx] = {
+        ...rec,
+        condition: 'Peminjaman',
+        notes: cleanedNotes ? `${cleanedNotes} • ${reopenNote}` : reopenNote
+      };
+
+      state.pendingPush = true;
+      saveLocalState();
+      populateSelects();
+      renderAll();
+      showToast('Notifikasi: Item belum dikembalikan (status dikembalikan ke Peminjaman).', 'warn');
+      await pushToSheet();
+    }
+
+    function openEditModal(id) {
+      const rec = state.logs.find(l => String(l.id) === String(id));
+      if (!rec) return;
+      document.getElementById('editId').value = rec.id || '';
+      document.getElementById('editBadgeId').value = rec.badgeId || '';
+      document.getElementById('editTakeDate').value = String(rec.takeDate || todayISO()).slice(0, 10);
+      document.getElementById('editWorkerName').value = rec.workerName || '';
+      document.getElementById('editDepartment').value = rec.department || '';
+      document.getElementById('editJobTitle').value = rec.jobTitle || '';
+      document.getElementById('editEmployeeType').value = rec.employeeType || 'Non-Staff';
+      document.getElementById('editCondition').value = rec.condition || 'Baru';
+      document.getElementById('editApdItem').value = rec.apdItem || '';
+      document.getElementById('editSize').value = rec.size || rec.apdSize || 'All Size';
+      document.getElementById('editQuantity').value = rec.quantity || 1;
+      document.getElementById('editNotes').value = rec.notes || '';
+      const modal = document.getElementById('editModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeEditModal() {
+      const modal = document.getElementById('editModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    document.getElementById('editForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = document.getElementById('editId').value;
+      const idx = state.logs.findIndex(l => String(l.id) === String(id));
+      if (idx < 0) return;
+      const prev = state.logs[idx];
+      const size = document.getElementById('editSize').value.trim() || 'All Size';
+      const nextCondition = document.getElementById('editCondition').value;
+      const nextQty = Math.max(1, Number(document.getElementById('editQuantity').value || 1));
+      const nextItem = document.getElementById('editApdItem').value;
+
+      const prevCond = String(prev.condition || '').toLowerCase();
+      const nextCond = String(nextCondition || '').toLowerCase();
+      if (prevCond === 'dikembalikan' && nextCond === 'peminjaman') {
+        adjustStockQty_(nextItem, size, -nextQty);
+      } else if (prevCond === 'peminjaman' && nextCond === 'dikembalikan') {
+        adjustStockQty_(nextItem, size, nextQty);
+      }
+
+      state.logs[idx] = {
+        ...prev,
+        badgeId: document.getElementById('editBadgeId').value.trim(),
+        takeDate: document.getElementById('editTakeDate').value,
+        workerName: document.getElementById('editWorkerName').value.trim(),
+        department: document.getElementById('editDepartment').value.trim(),
+        jobTitle: document.getElementById('editJobTitle').value.trim(),
+        employeeType: document.getElementById('editEmployeeType').value,
+        condition: nextCondition,
+        apdItem: nextItem,
+        apdSize: size,
+        size,
+        quantity: nextQty,
+        notes: document.getElementById('editNotes').value.trim()
+      };
+      state.pendingPush = true;
+      saveLocalState();
+      closeEditModal();
+      renderAll();
+      if (prevCond === 'dikembalikan' && nextCond === 'peminjaman') {
+        showToast('Notifikasi: Item belum dikembalikan (diubah ke Peminjaman).', 'warn');
+      } else {
+        showToast('Riwayat diperbarui.', 'success');
+      }
+      await pushToSheet();
+    });
+
+    async function deleteLog(id) {
+      state.logs = state.logs.filter(l => String(l.id) !== String(id));
+      state.pendingPush = true;
+      saveLocalState();
+      renderAll();
+      showToast('Riwayat dihapus.', 'info');
+      await pushToSheet();
+    }
+
+    // Monitoring
+    function renderMonitor() {
+      const dept = document.getElementById('filterDept').value.trim().toLowerCase();
+      const type = document.getElementById('filterType').value;
+      const item = document.getElementById('filterItem').value.trim().toLowerCase();
+      const date = document.getElementById('filterDate').value;
+
+      const filtered = state.logs.filter(l => {
+        if (dept && !String(l.department || '').toLowerCase().includes(dept)) return false;
+        if (type && String(l.employeeType || '') !== type) return false;
+        if (item && !String(l.apdItem || '').toLowerCase().includes(item)) return false;
+        if (date && String(l.takeDate || '') !== date) return false;
+        return true;
+      });
+
+      const totalIssued = filtered.reduce((sum, l) => sum + Number(l.quantity || 1), 0);
+      const activeLoans = filtered.filter(l => String(l.condition || '').toLowerCase() === 'peminjaman').length;
+      const lowStocks = state.stocks.filter(s => Number(s.stock || 0) <= Number(s.reorder || 0)).length;
+
+      document.getElementById('kpiTypes').textContent = state.stocks.length;
+      document.getElementById('kpiIssued').textContent = totalIssued;
+      document.getElementById('kpiLoans').textContent = activeLoans;
+      document.getElementById('kpiLow').textContent = lowStocks;
+
+      const tbody = document.getElementById('monitorBody');
+      if (!filtered.length) {
+        tbody.innerHTML = `<tr><td colspan="8" class="py-6 text-center text-slate-400">Tidak ada data sesuai filter.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(l => `
+        <tr>
+          <td class="py-2.5 pr-3 whitespace-nowrap font-mono">${escapeHtml(l.takeDate || '')}</td>
+          <td class="py-2.5 pr-3 whitespace-nowrap">${escapeHtml(l.badgeId || '')}</td>
+          <td class="py-2.5 pr-3 font-semibold">${escapeHtml(l.workerName || '')}</td>
+          <td class="py-2.5 pr-3">${escapeHtml(l.department || '')}</td>
+          <td class="py-2.5 pr-3">${escapeHtml(l.employeeType || '')}</td>
+          <td class="py-2.5 pr-3">${escapeHtml(l.apdItem || '')}</td>
+          <td class="py-2.5 pr-3">${escapeHtml(l.condition || 'Baru')}</td>
+          <td class="py-2.5 text-right font-bold">${escapeHtml(l.quantity || 1)}</td>
+        </tr>
+      `).join('');
+    }
+
+    // Export / Backup / Restore
+    function exportCsv() {
+      const headers = ['id','badgeId','workerName','department','jobTitle','employeeType','takeDate','apdItem','size','quantity','condition','notes'];
+      const lines = [headers.join(',')];
+      state.logs.forEach(l => {
+        lines.push(headers.map(h => `"${String(l[h] ?? '').replace(/"/g, '""')}"`).join(','));
+      });
+      const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `apd-logs-${todayISO()}.csv`;
+      a.click();
+    }
+
+    function backupJson() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `apd-backup-${todayISO()}.json`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+    }
+
+    function restoreJson(event) {
+      const file = event && event.target && event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result || '{}'));
+          if (Array.isArray(parsed.logs)) state.logs = parsed.logs;
+          if (Array.isArray(parsed.stocks)) state.stocks = parsed.stocks;
+          if (Array.isArray(parsed.personnel)) state.personnel = parsed.personnel;
+          if (Array.isArray(parsed.roles)) state.roles = parsed.roles;
+          if (parsed.syncUrl) {
+            state.syncUrl = String(parsed.syncUrl).trim();
+            document.getElementById('syncUrlInput').value = state.syncUrl;
+          }
+          state.pendingPush = true;
+          saveLocalState();
+          populateSelects();
+          renderAll();
+          showToast('Backup JSON berhasil di-restore.', 'success');
+        } catch (err) {
+          showToast(`Gagal restore JSON: ${err.message}`, 'error');
+        } finally {
+          event.target.value = '';
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    // Sheet Sync (JSONP GET + Fetch fallback + POST 10s timeout)
+    function fetchSheetJsonp(url) {
+      return new Promise((resolve, reject) => {
+        const cbName = 'bpkJsonp_' + Date.now() + '_' + Math.floor(Math.random() * 10000);
+        const script = document.createElement('script');
+        const timer = setTimeout(() => {
+          cleanup();
+          reject(new Error('JSONP timeout 10s'));
+        }, REQUEST_TIMEOUT_MS);
+
+        function cleanup() {
+          clearTimeout(timer);
+          if (script.parentNode) script.parentNode.removeChild(script);
+          try { delete window[cbName]; } catch (_) { window[cbName] = undefined; }
+        }
+
+        window[cbName] = (data) => {
+          cleanup();
+          resolve(data);
+        };
+
+        script.onerror = () => {
+          cleanup();
+          reject(new Error('JSONP load failed'));
+        };
+
+        const sep = url.includes('?') ? '&' : '?';
+        script.src = `${url}${sep}callback=${encodeURIComponent(cbName)}&_=${Date.now()}`;
+        document.body.appendChild(script);
+      });
+    }
+
+    async function fetchSheetJson(url) {
+      try {
+        return await fetchSheetJsonp(url);
+      } catch (jsonpErr) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+        try {
+          const sep = url.includes('?') ? '&' : '?';
+          const res = await fetch(`${url}${sep}_=${Date.now()}`, {
+            method: 'GET',
+            signal: controller.signal,
+            redirect: 'follow'
+          });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          return await res.json();
+        } catch (_) {
+          throw new Error(`${jsonpErr.message} (cek Brave Shields & akses Web App = Anyone)`);
+        } finally {
+          clearTimeout(timer);
+        }
+      }
+    }
+
+    function applyPulledSheetData(data) {
+      if (!data || data.status !== 'ok') {
+        throw new Error(data?.message || 'Respon Sheet tidak valid');
+      }
+      if (Array.isArray(data.logs) && data.logs.length > 0) {
+        state.logs = data.logs;
+      }
+      if (Array.isArray(data.stocks) && data.stocks.length > 0) {
+        state.stocks = data.stocks;
+      }
+      if (Array.isArray(data.personnel) && data.personnel.length > 0) {
+        state.personnel = data.personnel;
+      }
+      if (Array.isArray(data.roles)) {
+        state.roles = data.roles;
+      }
+      state.lastPulledAt = new Date().toISOString();
+      saveLocalState();
+      populateSelects();
+      renderAll();
+    }
+
+    async function pullFromSheet(showFeedback = false) {
+      const url = (state.syncUrl || document.getElementById('syncUrlInput').value || '').trim();
+      if (!url) return;
+      try {
+        const data = await fetchSheetJson(url);
+        applyPulledSheetData(data);
+        if (data.logsCount === 0 && state.logs.length === 0) {
+          setSyncBadge('warn', 'Sync: Logs Kosong');
+          if (showFeedback) showToast('Terhubung ke Sheet, tetapi logs kosong.', 'warn');
+        } else {
+          setSyncBadge('ok', 'Sync: Tersinkron');
+          if (showFeedback) showToast('Data Sheet berhasil ditarik.', 'success');
+        }
+      } catch (err) {
+        setSyncBadge('error', 'Sync: Gagal');
+        if (showFeedback) showToast(`Gagal tarik Sheet: ${err.message}`, 'error');
+      }
+    }
+
+    async function pushToSheet() {
+      const url = (state.syncUrl || '').trim();
+      if (!url) return;
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+      try {
+        await fetch(url, {
+          method: 'POST',
+          mode: 'no-cors',
+          signal: controller.signal,
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            logs: state.logs,
+            stocks: state.stocks,
+            personnel: state.personnel
+          })
+        });
+        state.pendingPush = false;
+        saveLocalState();
+        setSyncBadge('ok', 'Sync: Terkirim');
+      } catch (err) {
+        setSyncBadge('error', 'Sync: Gagal');
+        showToast(`Gagal kirim Sheet: ${err.message}`, 'error');
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    function switchTab(tab) {
+      if (tab !== 'admin' && adminUnlocked) {
+        lockAdmin(true);
+      }
+      ['take', 'admin', 'monitor'].forEach(t => {
+        document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById(`tab-${t}`);
+        if (t === tab) {
+          btn.className = 'tab-btn whitespace-nowrap rounded-xl px-4 py-2 text-xs font-extrabold transition cursor-pointer bg-amber-400 text-slate-950';
+        } else {
+          btn.className = 'tab-btn whitespace-nowrap rounded-xl px-4 py-2 text-xs font-extrabold transition cursor-pointer bg-slate-800 text-slate-200 hover:bg-slate-700';
+        }
+      });
+      if (tab === 'admin') {
+        lockAdmin(true);
+      }
+      if (tab === 'monitor') {
+        populateSelects();
+        renderMonitor();
+      }
+    }
+
+    function renderAdmin() {
+      renderAdminStocks();
+      renderAdminLogs();
+    }
+
+    function renderAll() {
+      renderPersonalHistory();
+      if (adminUnlocked) renderAdmin();
+      renderMonitor();
+    }
+
+    function startRealtimePolling() {
+      clearInterval(pollTimer);
+      pollTimer = setInterval(() => {
+        if (document.hidden || state.pendingPush) return;
+        pullFromSheet(false);
+      }, POLL_INTERVAL_MS);
+
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden && !state.pendingPush) pullFromSheet(false);
+      });
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('takeDate').value = todayISO();
+      document.getElementById('todayHint').textContent = `Tanggal otomatis mengikuti hari ini (${todayISO()})`;
+      loadLocalState();
+      lockAdmin(true);
+      populateSelects();
+      renderAll();
+      pullFromSheet(false);
+      startRealtimePolling();
+    });
+  </script>
+</body>
+</html>
