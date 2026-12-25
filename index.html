@@ -207,6 +207,7 @@
             </div>
           </div>
           <p id="stockAvailabilityHint" class="text-[11px] text-slate-500">Pilih item &amp; ukuran untuk cek stok.</p>
+          <div>
             <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Jumlah</label>
             <input id="quantity" type="number" min="1" value="1" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
           </div>
@@ -575,6 +576,8 @@
         ['S', 'M', 'L', 'XL', 'XXL', '5', '6', '7', '8', '9', '10', '39', '40', '41', '42', '43', '44'].forEach(sz => sizes.add(sz));
       } else if (target.includes('uniform') || target.includes('coverall') || target.includes('jacket') || target.includes('vest')) {
         ['S', 'M', 'L', 'XL', 'XXL', 'XXXL'].forEach(sz => sizes.add(sz));
+      } else {
+        ['S', 'M', 'L', 'XL', 'XXL'].forEach(sz => sizes.add(sz));
       }
       return Array.from(sizes);
     }
