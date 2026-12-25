@@ -202,8 +202,8 @@
             </div>
             <div>
               <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Ukuran / Warna</label>
-              <input id="apdSize" list="sizeList" value="All Size" oninput="updateStockHint()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
-              <datalist id="sizeList"></datalist>
+              <select id="apdSize" onchange="onApdSizeChange()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white"></select>
+              <input id="apdSizeCustom" placeholder="Ketik ukuran manual..." oninput="updateStockHint()" class="mt-1.5 hidden w-full rounded-xl border border-slate-300 px-3 py-1.5 text-xs" />
             </div>
           </div>
           <p id="stockAvailabilityHint" class="text-[11px] text-slate-500">Pilih item &amp; ukuran untuk cek stok.</p>
@@ -567,38 +567,86 @@
 
     function getSizesForItem(itemName) {
       const target = String(itemName || '').trim().toLowerCase();
-      const sizes = new Set(['All Size']);
+      const sizes = new Set();
       state.stocks.forEach(s => {
         const sItem = String(s.item || s.name || s.apdItem || '').trim().toLowerCase();
-        if (sItem === target && s.size) sizes.add(String(s.size).trim());
+        if (sItem === target && s.size && String(s.size).trim() !== '') {
+          sizes.add(String(s.size).trim());
+        }
       });
       if (target.includes('shoe') || target.includes('sepatu')) {
-        ['S', 'M', 'L', 'XL', 'XXL', '5', '6', '7', '8', '9', '10', '39', '40', '41', '42', '43', '44'].forEach(sz => sizes.add(sz));
+        ['5', '6', '7', '8', '9', '10', '39', '40', '41', '42', '43', '44', 'S', 'M', 'L', 'XL', 'XXL'].forEach(sz => sizes.add(sz));
       } else if (target.includes('uniform') || target.includes('coverall') || target.includes('jacket') || target.includes('vest')) {
         ['S', 'M', 'L', 'XL', 'XXL', 'XXXL'].forEach(sz => sizes.add(sz));
       } else {
-        ['S', 'M', 'L', 'XL', 'XXL'].forEach(sz => sizes.add(sz));
+        ['All Size', 'S', 'M', 'L', 'XL', 'XXL'].forEach(sz => sizes.add(sz));
       }
+      sizes.add('All Size');
+      sizes.add('__CUSTOM__');
       return Array.from(sizes);
+    }
+
+    function getSelectedApdSize() {
+      const sel = document.getElementById('apdSize');
+      const custom = document.getElementById('apdSizeCustom');
+      if (!sel) return 'All Size';
+      if (sel.value === '__CUSTOM__') {
+        return (custom?.value || '').trim() || 'All Size';
+      }
+      return (sel.value || '').trim() || 'All Size';
     }
 
     function refreshSizeSuggestions() {
       const itemName = document.getElementById('apdItem')?.value || '';
-      const dl = document.getElementById('sizeList');
-      if (!dl) return;
+      const sel = document.getElementById('apdSize');
+      const custom = document.getElementById('apdSizeCustom');
+      if (!sel) return;
+
+      const prevValue = sel.value === '__CUSTOM__' ? (custom?.value || '') : sel.value;
       const sizes = getSizesForItem(itemName);
-      dl.innerHTML = sizes.map(sz => `<option value="${escapeHtml(sz)}"></option>`).join('');
+
+      sel.innerHTML = sizes.map(sz => {
+        if (sz === '__CUSTOM__') {
+          return `<option value="__CUSTOM__">+ Ukuran Manual...</option>`;
+        }
+        return `<option value="${escapeHtml(sz)}">${escapeHtml(sz)}</option>`;
+      }).join('');
+
+      if (prevValue && sizes.includes(prevValue)) {
+        sel.value = prevValue;
+        custom?.classList.add('hidden');
+      } else {
+        const stockMatch = state.stocks.find(s =>
+          String(s.item || '').trim().toLowerCase() === itemName.trim().toLowerCase() &&
+          s.size && String(s.size).trim() !== ''
+        );
+        if (stockMatch && sizes.includes(String(stockMatch.size).trim())) {
+          sel.value = String(stockMatch.size).trim();
+        } else if (sizes.includes('All Size')) {
+          sel.value = 'All Size';
+        } else {
+          sel.value = sizes[0] || 'All Size';
+        }
+        custom?.classList.add('hidden');
+      }
+      updateStockHint();
+    }
+
+    function onApdSizeChange() {
+      const sel = document.getElementById('apdSize');
+      const custom = document.getElementById('apdSizeCustom');
+      if (!sel || !custom) return;
+      if (sel.value === '__CUSTOM__') {
+        custom.classList.remove('hidden');
+        custom.focus();
+      } else {
+        custom.classList.add('hidden');
+      }
+      updateStockHint();
     }
 
     function onApdItemChange() {
       refreshSizeSuggestions();
-      const itemName = document.getElementById('apdItem')?.value || '';
-      const sizeInput = document.getElementById('apdSize');
-      const sizes = getSizesForItem(itemName).filter(sz => sz !== 'All Size');
-      if (sizeInput && (sizeInput.value === 'All Size' || !sizeInput.value.trim()) && sizes.length > 0) {
-        const stockMatch = state.stocks.find(s => String(s.item || '').trim().toLowerCase() === itemName.trim().toLowerCase() && s.size);
-        if (stockMatch) sizeInput.value = String(stockMatch.size).trim();
-      }
       updateStockHint();
     }
 
@@ -621,7 +669,7 @@
       const hint = document.getElementById('stockAvailabilityHint');
       if (!hint) return;
       const itemName = document.getElementById('apdItem')?.value || '';
-      const sizeName = document.getElementById('apdSize')?.value || 'All Size';
+      const sizeName = getSelectedApdSize();
       if (!itemName) {
         hint.textContent = 'Pilih item & ukuran untuk cek stok.';
         return;
@@ -636,8 +684,6 @@
       const qty = Number(rec.stock || 0);
       hint.textContent = `Stok terdeteksi: ${itemName} • Size ${recSize} = ${qty} unit`;
     }
-
-    function updateStockHint() {}
 
     function scheduleAutoFillPersonnel() {
       clearTimeout(autoFillTimer);
@@ -733,7 +779,8 @@
     function resetTakeForm() {
       document.getElementById('takeForm').reset();
       document.getElementById('takeDate').value = todayISO();
-      document.getElementById('apdSize').value = 'All Size';
+      document.getElementById('apdSizeCustom')?.classList.add('hidden');
+      refreshSizeSuggestions();
       document.getElementById('quantity').value = 1;
       renderPersonalHistory();
     }
@@ -747,7 +794,7 @@
       const employeeType = document.getElementById('employeeType').value;
       const takeDate = document.getElementById('takeDate').value || todayISO();
       const apdItem = document.getElementById('apdItem').value;
-      const size = document.getElementById('apdSize').value.trim() || 'All Size';
+      const size = getSelectedApdSize();
       const quantity = Math.max(1, Number(document.getElementById('quantity').value || 1));
       const condition = document.getElementById('condition').value;
       const notes = document.getElementById('notes').value.trim();
