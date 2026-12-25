@@ -198,15 +198,15 @@
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div class="sm:col-span-2">
               <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Item APD</label>
-              <select id="apdItem" required onchange="updateStockHint()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white"></select>
+              <select id="apdItem" required onchange="onApdItemChange()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white"></select>
             </div>
             <div>
               <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Ukuran / Warna</label>
-              <input id="apdSize" value="All Size" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+              <input id="apdSize" list="sizeList" value="All Size" oninput="updateStockHint()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+              <datalist id="sizeList"></datalist>
             </div>
           </div>
-
-          <div>
+          <p id="stockAvailabilityHint" class="text-[11px] text-slate-500">Pilih item &amp; ukuran untuk cek stok.</p>
             <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Jumlah</label>
             <input id="quantity" type="number" min="1" value="1" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
           </div>
@@ -411,7 +411,7 @@
 
   <script>
     const STORAGE_KEY = 'bpk_apd_logbook_v1';
-    const DEFAULT_SYNC_URL = 'https://script.google.com/macros/s/AKfycbyarsqsSzGvNA0PRvsgGbSxH_6WBJ2jGLV9ohYrcvCPVpk_W9HFYpDdxM1aqLbB16wk/exec';
+    const DEFAULT_SYNC_URL = 'https://script.google.com/macros/s/AKfycbw-sqRi9MQdRO5p8ID3tBUPiBhlwuvfEQgAgLiHBolVXyl4ao-OTs1hMB0k39KECk66/exec';
     const ADMIN_PIN = '7009';
     const POLL_INTERVAL_MS = 10000;
     const REQUEST_TIMEOUT_MS = 10000;
@@ -560,6 +560,78 @@
       document.getElementById('badgeList').innerHTML = Array.from(badgeMap.entries())
         .map(([_, label]) => `<option value="${escapeHtml(label.split(' — ')[0])}">${escapeHtml(label)}</option>`)
         .join('');
+
+      refreshSizeSuggestions();
+    }
+
+    function getSizesForItem(itemName) {
+      const target = String(itemName || '').trim().toLowerCase();
+      const sizes = new Set(['All Size']);
+      state.stocks.forEach(s => {
+        const sItem = String(s.item || s.name || s.apdItem || '').trim().toLowerCase();
+        if (sItem === target && s.size) sizes.add(String(s.size).trim());
+      });
+      if (target.includes('shoe') || target.includes('sepatu')) {
+        ['S', 'M', 'L', 'XL', 'XXL', '5', '6', '7', '8', '9', '10', '39', '40', '41', '42', '43', '44'].forEach(sz => sizes.add(sz));
+      } else if (target.includes('uniform') || target.includes('coverall') || target.includes('jacket') || target.includes('vest')) {
+        ['S', 'M', 'L', 'XL', 'XXL', 'XXXL'].forEach(sz => sizes.add(sz));
+      }
+      return Array.from(sizes);
+    }
+
+    function refreshSizeSuggestions() {
+      const itemName = document.getElementById('apdItem')?.value || '';
+      const dl = document.getElementById('sizeList');
+      if (!dl) return;
+      const sizes = getSizesForItem(itemName);
+      dl.innerHTML = sizes.map(sz => `<option value="${escapeHtml(sz)}"></option>`).join('');
+    }
+
+    function onApdItemChange() {
+      refreshSizeSuggestions();
+      const itemName = document.getElementById('apdItem')?.value || '';
+      const sizeInput = document.getElementById('apdSize');
+      const sizes = getSizesForItem(itemName).filter(sz => sz !== 'All Size');
+      if (sizeInput && (sizeInput.value === 'All Size' || !sizeInput.value.trim()) && sizes.length > 0) {
+        const stockMatch = state.stocks.find(s => String(s.item || '').trim().toLowerCase() === itemName.trim().toLowerCase() && s.size);
+        if (stockMatch) sizeInput.value = String(stockMatch.size).trim();
+      }
+      updateStockHint();
+    }
+
+    function findStockIndex(itemName, sizeName) {
+      const targetItem = String(itemName || '').trim().toLowerCase();
+      const targetSize = String(sizeName || 'All Size').trim().toLowerCase();
+      let idx = state.stocks.findIndex(s =>
+        String(s.item || s.name || '').trim().toLowerCase() === targetItem &&
+        String(s.size || 'All Size').trim().toLowerCase() === targetSize
+      );
+      if (idx < 0) {
+        idx = state.stocks.findIndex(s =>
+          String(s.item || s.name || '').trim().toLowerCase() === targetItem
+        );
+      }
+      return idx;
+    }
+
+    function updateStockHint() {
+      const hint = document.getElementById('stockAvailabilityHint');
+      if (!hint) return;
+      const itemName = document.getElementById('apdItem')?.value || '';
+      const sizeName = document.getElementById('apdSize')?.value || 'All Size';
+      if (!itemName) {
+        hint.textContent = 'Pilih item & ukuran untuk cek stok.';
+        return;
+      }
+      const idx = findStockIndex(itemName, sizeName);
+      if (idx < 0) {
+        hint.textContent = `Stok ${itemName} (${sizeName}) belum terdaftar di master stok.`;
+        return;
+      }
+      const rec = state.stocks[idx];
+      const recSize = rec.size || 'All Size';
+      const qty = Number(rec.stock || 0);
+      hint.textContent = `Stok terdeteksi: ${itemName} • Size ${recSize} = ${qty} unit`;
     }
 
     function updateStockHint() {}
@@ -695,6 +767,18 @@
       };
 
       state.logs.unshift(newLog);
+
+      // Kurangi stok otomatis sesuai (item, size) dengan fallback ke baris item
+      const stockIdx = findStockIndex(apdItem, size);
+      if (stockIdx >= 0) {
+        const curQty = Number(state.stocks[stockIdx].stock || 0);
+        state.stocks[stockIdx] = {
+          ...state.stocks[stockIdx],
+          item: state.stocks[stockIdx].item || apdItem,
+          size: state.stocks[stockIdx].size || size,
+          stock: Math.max(0, curQty - quantity)
+        };
+      }
 
       const pIdx = state.personnel.findIndex(p => normalizeBadge(p.badgeId) === normalizeBadge(badgeId));
       const pRec = { badgeId, workerName, department, jobTitle, employeeType };
