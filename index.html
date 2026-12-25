@@ -823,6 +823,8 @@
           size: state.stocks[stockIdx].size || size,
           stock: Math.max(0, curQty - quantity)
         };
+      } else {
+        showToast(`Peringatan: ${apdItem} (${size}) belum ada di master stocks, stok tidak terpotong.`, 'warn');
       }
 
       const pIdx = state.personnel.findIndex(p => normalizeBadge(p.badgeId) === normalizeBadge(badgeId));
