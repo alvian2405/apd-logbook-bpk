@@ -570,18 +570,13 @@
       const sizes = new Set();
       state.stocks.forEach(s => {
         const sItem = String(s.item || s.name || s.apdItem || '').trim().toLowerCase();
-        if (sItem === target && s.size && String(s.size).trim() !== '') {
+        if (sItem === target && s.size !== undefined && s.size !== null && String(s.size).trim() !== '') {
           sizes.add(String(s.size).trim());
         }
       });
-      if (target.includes('shoe') || target.includes('sepatu')) {
-        ['5', '6', '7', '8', '9', '10', '39', '40', '41', '42', '43', '44', 'S', 'M', 'L', 'XL', 'XXL'].forEach(sz => sizes.add(sz));
-      } else if (target.includes('uniform') || target.includes('coverall') || target.includes('jacket') || target.includes('vest')) {
-        ['S', 'M', 'L', 'XL', 'XXL', 'XXXL'].forEach(sz => sizes.add(sz));
-      } else {
-        ['All Size', 'S', 'M', 'L', 'XL', 'XXL'].forEach(sz => sizes.add(sz));
+      if (sizes.size === 0) {
+        sizes.add('All Size');
       }
-      sizes.add('All Size');
       sizes.add('__CUSTOM__');
       return Array.from(sizes);
     }
